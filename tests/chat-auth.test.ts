@@ -89,6 +89,28 @@ describe("/api/chat auth", () => {
     expect(args.maxSteps).toBeLessThanOrEqual(3);
   });
 
+  it("forwards only role, content and toolInvocations to the model", async () => {
+    const cookie = `${COOKIE_NAME}=${createSessionToken()!}`;
+    const payload = JSON.stringify({
+      messages: [
+        {
+          role: "user",
+          content: "hi",
+          experimental_attachments: [{ url: "http://169.254.169.254/latest" }],
+        },
+        { role: "assistant", content: "ok", toolInvocations: [{ toolName: "x" }], extra: 1 },
+      ],
+    });
+    expect((await chat(chatRequest({ cookie, body: payload }))).status).toBe(200);
+    const args = (streamText.mock.calls[0] as unknown as [{ messages: Record<string, unknown>[] }])[0];
+    expect(args.messages[0]).toEqual({ role: "user", content: "hi" });
+    expect(args.messages[1]).toEqual({
+      role: "assistant",
+      content: "ok",
+      toolInvocations: [{ toolName: "x" }],
+    });
+  });
+
   it("enforces message count and length limits for authenticated callers", async () => {
     const cookie = `${COOKIE_NAME}=${createSessionToken()!}`;
     const many = JSON.stringify({

@@ -39,7 +39,13 @@ export async function POST(request: Request) {
   if (!parsed.success) {
     return Response.json({ error: "Invalid request" }, { status: 400 });
   }
-  const messages = (parsedBody as { messages: any[] }).messages;
+  // The schema passes unknown keys through, so forward only the fields the app
+  // uses. This drops client-supplied extras such as experimental_attachments.
+  const messages = parsed.data.messages.map((m) => ({
+    role: m.role,
+    content: m.content,
+    ...(Array.isArray(m.toolInvocations) ? { toolInvocations: m.toolInvocations } : {}),
+  })) as any[];
 
   const stream = streamText({
     model: openai("gpt-4o-mini"),
