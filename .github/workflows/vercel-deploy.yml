@@ -1,4 +1,8 @@
-name: Vercel Deploy
+name: CI
+
+# Deploys are handled by the Vercel Git integration: pushes to main go to
+# production, other branches get preview deployments. This workflow only
+# tests and builds, so it needs no Vercel token.
 
 on:
   push:
@@ -9,7 +13,7 @@ on:
     types: [opened, synchronize, reopened]
 
 jobs:
-  build-and-deploy:
+  test-and-build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -28,21 +32,3 @@ jobs:
 
       - name: Build
         run: npm run build
-
-      # Production deploys only from pushes to main/master. Deploying from
-      # pull_request events with --prod would ship unmerged code to production.
-      - name: Deploy to Vercel
-        if: github.event_name == 'push'
-        uses: amondnet/vercel-action@v20
-        with:
-          vercel-token: ${{ secrets.VERCEL_TOKEN }}
-          vercel-org-id: ${{ secrets.VERCEL_ORG_ID }}
-          vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID }}
-          confirm: true
-          args: --prod
-        env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-
-      - name: Post-deploy status
-        if: success() && github.event_name == 'push'
-        run: echo "Deployment complete"
